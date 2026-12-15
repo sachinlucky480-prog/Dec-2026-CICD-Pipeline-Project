@@ -6,18 +6,15 @@ from sklearn.compose import make_column_transformer
 from sklearn.pipeline import make_pipeline
 from sklearn.impute import SimpleImputer
 # for model training, tuning, and evaluation
-from xgboost import XGBClassifier
+import xgboost as xgb
 from sklearn.model_selection import GridSearchCV
 from sklearn.metrics import classification_report
 # for model serialization
 import joblib
 import mlflow
 
-# Configure local MLflow experiment tracking
-mlflow.set_tracking_uri("http://localhost:5000")
-mlflow.set_experiment("tourism-package-experiment")
-
 # Load pre-split features and target datasets from the preparation stage
+# These splits were outputted by prep.py to prevent data leakage
 Xtrain = pd.read_csv("Xtrain.csv")
 Xtest  = pd.read_csv("Xtest.csv")
 ytrain = pd.read_csv("ytrain.csv").squeeze()
@@ -25,28 +22,28 @@ ytest  = pd.read_csv("ytest.csv").squeeze()
 
 # List of numerical features in the dataset
 numeric_features = [
-    "Age",                         # Age of the customer
-    "CityTier",                    # City category based on development tier
-    "NumberOfPersonVisiting",      # Total number of people accompanying customer
-    "PreferredPropertyStar",       # Preferred hotel star rating
-    "NumberOfTrips",               # Average number of trips taken annually
-    "Passport",                    # Whether customer holds a valid passport (0 or 1)
-    "OwnCar",                      # Whether customer owns a car (0 or 1)
-    "NumberOfChildrenVisiting",    # Number of children under 5 visiting
-    "MonthlyIncome",               # Gross monthly income of the customer
-    "PitchSatisfactionScore",      # Customer's satisfaction score with the sales pitch
-    "NumberOfFollowups",           # Total number of post-pitch salesperson follow-ups
-    "DurationOfPitch",             # Duration of the sales pitch in minutes
+    "Age",
+    "CityTier",
+    "NumberOfPersonVisiting",
+    "PreferredPropertyStar",
+    "NumberOfTrips",
+    "Passport",
+    "OwnCar",
+    "NumberOfChildrenVisiting",
+    "MonthlyIncome",
+    "PitchSatisfactionScore",
+    "NumberOfFollowups",
+    "DurationOfPitch",
 ]
 
 # List of categorical features in the dataset
 categorical_features = [
-    "TypeofContact",               # Method of contact (Self Inquiry or Company Invited)
-    "Occupation",                  # Customer's occupation status
-    "Gender",                      # Standardized gender of the customer
-    "MaritalStatus",               # Marital status of the customer
-    "Designation",                 # Customer's current job designation
-    "ProductPitched",              # The product type pitched to the customer
+    "TypeofContact",
+    "Occupation",
+    "Gender",
+    "MaritalStatus",
+    "Designation",
+    "ProductPitched",
 ]
 
 # Calculate positive class weights to compensate for target class imbalance
@@ -59,12 +56,11 @@ preprocessor = make_column_transformer(
     (make_pipeline(SimpleImputer(strategy="most_frequent"), OneHotEncoder(handle_unknown="ignore")), categorical_features)
 )
 
-# Initialize base XGBoost classifier with calculated pos scale weights
-xgb_model = XGBClassifier(
-    scale_pos_weight=class_weight, 
-    random_state=42, 
-    eval_metric="logloss",
-    use_label_encoder=False
+# Initialize base XGBoost classifier with calculated pos scale weights (removed use_label_encoder parameter to suppress warning)
+xgb_model = xgb.XGBClassifier(
+    scale_pos_weight=class_weight,
+    random_state=42,
+    eval_metric="logloss"
 )
 
 # Define hyperparameter grid for fast execution under automated runners
@@ -125,8 +121,7 @@ with mlflow.start_run():
     # Extract comprehensive metrics across classification splits
     train_report = classification_report(ytrain, y_pred_train, output_dict=True)
     test_report = classification_report(ytest, y_pred_test, output_dict=True)
-    print("
---- Test Split Classification Report ---")
+    print("\n--- Test Split Classification Report ---")
     print(classification_report(ytest, y_pred_test))
 
     # Log performance parameters dynamically to the active run
