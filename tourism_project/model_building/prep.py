@@ -1,17 +1,16 @@
-
 import pandas as pd
 import os
 from sklearn.model_selection import train_test_split
 
 csv_path = 'tourism_project/data/tourism.csv'
 print(f"Loading dataset from {csv_path} for preparation...")
-    
+
 if not os.path.exists(csv_path):
     print(f"Error: File not found at {csv_path}")
-    return
+    raise FileNotFoundError(f"{csv_path} not found")
 
 df = pd.read_csv(csv_path)
-    
+
 # 1. Standardize values in categorical columns
 if 'Gender' in df.columns:
     df['Gender'] = df['Gender'].replace({'Fe Male': 'Female'})
@@ -23,7 +22,7 @@ for col in cols_to_drop:
     if col in df.columns:
         df = df.drop(columns=[col])
         print(f"Dropped column: {col}")
-            
+
 # Drop any Unnamed index columns
 unnamed_cols = [c for c in df.columns if 'unnamed' in c.lower()]
 if unnamed_cols:
@@ -34,7 +33,6 @@ if unnamed_cols:
 target_col = 'ProdTaken'
 if target_col not in df.columns:
     print(f"Error: Target column {target_col} not found in dataset.")
-    return
 
 X = df.drop(columns=[target_col])
 y = df[target_col]
