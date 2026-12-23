@@ -13,6 +13,11 @@ from sklearn.metrics import classification_report
 import joblib
 import mlflow
 
+# Configure MLflow tracking server before executing runs
+# This ensures the pipeline running in GitHub Actions maps artifacts to the locally started background server on port 5000
+mlflow.set_tracking_uri("http://127.0.0.1:5000")
+mlflow.set_experiment("Tourism_package_experiment")
+
 # Load pre-split features and target datasets from the preparation stage
 # These splits were outputted by prep.py to prevent data leakage
 Xtrain = pd.read_csv("Xtrain.csv")
@@ -56,7 +61,7 @@ preprocessor = make_column_transformer(
     (make_pipeline(SimpleImputer(strategy="most_frequent"), OneHotEncoder(handle_unknown="ignore")), categorical_features)
 )
 
-# Initialize base XGBoost classifier with calculated pos scale weights (removed use_label_encoder parameter to suppress warning)
+# Initialize base XGBoost classifier with calculated pos scale weights
 xgb_model = xgb.XGBClassifier(
     scale_pos_weight=class_weight,
     random_state=42,
